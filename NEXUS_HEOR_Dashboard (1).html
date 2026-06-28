@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>NEXUS — CardiozemX HEOR Clinical Trial Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#060a0e;--sur:#0b1017;--s2:#111820;--s3:#172030;--bor:#1c2838;--txt:#eef2f7;--mut:#6e8299;
+  --acc:#00C2E8;--acc2:#0099ba;--grn:#10b981;--yel:#f59e0b;--red:#ef4444;--pur:#8b5cf6;--gray:#6b7280}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--txt);font-size:14px}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-thumb{background:var(--bor);border-radius:2px}
+/* NAV */
+.nav{background:var(--sur);border-bottom:1px solid var(--bor);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;gap:12px;flex-wrap:wrap}
+.logo{font-size:17px;font-weight:700;letter-spacing:-.03em}.logo span{color:var(--acc)}
+.trial-badge{font-family:monospace;font-size:11px;color:var(--mut);background:var(--s2);padding:4px 10px;border-radius:6px;border:1px solid var(--bor)}
+.phase-pill{font-size:11px;font-weight:600;background:rgba(0,194,232,.12);color:var(--acc);border:1px solid rgba(0,194,232,.3);padding:3px 10px;border-radius:99px}
+/* TABS */
+.tabs{background:var(--sur);border-bottom:1px solid var(--bor);padding:0 28px;display:flex;overflow-x:auto}
+.tab{padding:12px 20px;font-size:13px;font-weight:500;color:var(--mut);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap}
+.tab.on{color:var(--acc);border-bottom-color:var(--acc)}.tab:hover:not(.on){color:var(--txt)}
+/* PANELS */
+.panel{display:none;padding:24px 28px}.panel.on{display:block}
+/* KPI CARDS */
+.kg{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px;margin-bottom:24px}
+.kc{background:var(--sur);border:1px solid var(--bor);border-radius:12px;padding:16px 18px;position:relative;overflow:hidden}
+.kc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.kc.a::before{background:var(--acc)}.kc.g::before{background:var(--grn)}.kc.y::before{background:var(--yel)}
+.kc.r::before{background:var(--red)}.kc.p::before{background:var(--pur)}.kc.gr::before{background:var(--gray)}
+.kl{font-size:10px;font-weight:600;color:var(--mut);letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+.kv{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1}
+.ks{font-size:11px;color:var(--mut);margin-top:6px}
+.up{color:var(--grn)}.dn{color:var(--red)}.nu{color:var(--mut)}
+/* GRIDS */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+.g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:14px;margin-bottom:16px}
+.wide{grid-column:span 2}.full{grid-column:1/-1}
+.cc{background:var(--sur);border:1px solid var(--bor);border-radius:12px;padding:18px 20px}
+.ct{font-size:13px;font-weight:600;margin-bottom:3px}.cs{font-size:11px;color:var(--mut);margin-bottom:14px}
+.cw{position:relative;height:220px}.cw.t{height:280px}.cw.s{height:160px}.cw.xs{height:130px}
+/* ARM COLOR LEGEND */
+.arm-legend{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:20px;align-items:center}
+.al{display:flex;align-items:center;gap:6px;font-size:12px}
+.al-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.al-n{color:var(--mut);font-size:11px;margin-left:2px}
+/* ICER TABLE */
+.icer-table{width:100%;border-collapse:collapse;margin-top:8px}
+.icer-table th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;padding:8px 14px;text-align:left;background:var(--s2);border-bottom:1px solid var(--bor)}
+.icer-table td{padding:12px 14px;border-bottom:1px solid var(--bor);font-size:13px}
+.icer-table tr:last-child td{border:none}
+.icer-wtp{display:inline-block;font-size:10px;font-weight:600;padding:2px 8px;border-radius:4px;margin-left:6px}
+.wtp-g{background:rgba(16,185,129,.15);color:var(--grn)}.wtp-y{background:rgba(245,158,11,.15);color:var(--yel)}.wtp-r{background:rgba(239,68,68,.15);color:var(--red)}
+/* CLINICAL TABLE */
+.clin-table{width:100%;border-collapse:collapse}
+.clin-table th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em;padding:8px 14px;text-align:left;background:var(--s2);border-bottom:1px solid var(--bor);white-space:nowrap}
+.clin-table td{padding:10px 14px;border-bottom:1px solid var(--bor);font-size:13px;white-space:nowrap}
+.clin-table tr:last-child td{border:none}.clin-table tr:hover td{background:var(--s2)}
+/* FOREST */
+.forest-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--bor)}
+.forest-label{width:150px;font-size:12px;flex-shrink:0}
+.forest-bar-wrap{flex:1;position:relative;height:16px;background:var(--s2);border-radius:3px;overflow:hidden}
+.forest-bar{position:absolute;top:3px;height:10px;border-radius:2px}
+.forest-val{width:80px;font-size:12px;font-weight:600;text-align:right;flex-shrink:0}
+/* RESPONSIVE */
+@media(max-width:900px){.g2,.g3,.g4{grid-template-columns:1fr}.wide,.full{grid-column:1}.kg{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.nav,.panel{padding:12px 16px}.tabs{padding:0 12px}.kg{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <div class="logo">NEXUS<span>.</span></div>
+  <span class="trial-badge">CardiozemX · Phase III RCT · 2,500 Patients · 8 Countries</span>
+  <span class="phase-pill">HEOR Full Analysis</span>
+</div>
+
+<div class="tabs">
+  <button class="tab on" onclick="sw(this,'ov')">Trial Overview</button>
+  <button class="tab" onclick="sw(this,'eff')">Efficacy</button>
+  <button class="tab" onclick="sw(this,'safe')">Safety</button>
+  <button class="tab" onclick="sw(this,'qol')">Quality of Life</button>
+  <button class="tab" onclick="sw(this,'cea')">Cost-Effectiveness</button>
+  <button class="tab" onclick="sw(this,'sub')">Subgroup Analysis</button>
+</div>
+
+<!-- ── OVERVIEW ── -->
+<div class="panel on" id="p-ov">
+  <div class="kg">
+    <div class="kc a"><div class="kl">Total Patients</div><div class="kv">2,500</div><div class="ks nu">4 arms · 8 countries</div></div>
+    <div class="kc g"><div class="kl">CZX-10mg MACE Rate</div><div class="kv">3.0%</div><div class="ks up">▼ vs 3.8% Placebo</div></div>
+    <div class="kc y"><div class="kl">CZX-10mg QALY Gain</div><div class="kv">0.0310</div><div class="ks nu">vs −0.0001 placebo</div></div>
+    <div class="kc r"><div class="kl">ICER (CZX-10mg)</div><div class="kv">$594K</div><div class="ks nu">per QALY gained</div></div>
+    <div class="kc p"><div class="kl">HbA1c Reduction</div><div class="kv">−0.51%</div><div class="ks nu">CZX-10mg week 52</div></div>
+    <div class="kc gr"><div class="kl">Trial Completion</div><div class="kv">84.2%</div><div class="ks nu">CZX-10mg arm</div></div>
+  </div>
+  <div class="arm-legend">
+    <div class="al"><div class="al-dot" style="background:#00C2E8"></div><span>Cardiozem-X 10mg</span><span class="al-n">(n=874)</span></div>
+    <div class="al"><div class="al-dot" style="background:#0099ba"></div><span>Cardiozem-X 5mg</span><span class="al-n">(n=741)</span></div>
+    <div class="al"><div class="al-dot" style="background:#f59e0b"></div><span>Sitagliptin 100mg</span><span class="al-n">(n=385)</span></div>
+    <div class="al"><div class="al-dot" style="background:#6b7280"></div><span>Placebo</span><span class="al-n">(n=500)</span></div>
+  </div>
+  <div class="g2">
+    <div class="cc"><div class="ct">MACE Event Rate by Arm (%)</div><div class="cs">Major Adverse Cardiovascular Events · primary endpoint</div><div class="cw"><canvas id="c-mace"></canvas></div></div>
+    <div class="cc"><div class="ct">Kaplan-Meier Survival — Time to MACE</div><div class="cs">CZX-10mg vs Placebo · event-free survival</div><div class="cw"><canvas id="c-km"></canvas></div></div>
+  </div>
+  <div class="g3">
+    <div class="cc"><div class="ct">HbA1c Change from Baseline</div><div class="cs">Week 52 · % units · lower is better</div><div class="cw s"><canvas id="c-hba1c"></canvas></div></div>
+    <div class="cc"><div class="ct">BMI Change from Baseline</div><div class="cs">Week 52 · kg/m² · lower is better</div><div class="cw s"><canvas id="c-bmi"></canvas></div></div>
+    <div class="cc"><div class="ct">SBP Change from Baseline</div><div class="cs">Week 52 · mmHg · lower is better</div><div class="cw s"><canvas id="c-sbp"></canvas></div></div>
+  </div>
+</div>
+
+<!-- ── EFFICACY ── -->
+<div class="panel" id="p-eff">
+  <div class="kg">
+    <div class="kc a"><div class="kl">CZX-10 HbA1c ↓</div><div class="kv">−0.51%</div><div class="ks up">vs −0.09% Placebo</div></div>
+    <div class="kc g"><div class="kl">Weight Loss ≥5%</div><div class="kv">84.8%</div><div class="ks nu">CZX-10mg responders</div></div>
+    <div class="kc y"><div class="kl">Weight Loss ≥10%</div><div class="kv">49.1%</div><div class="ks nu">CZX-10mg responders</div></div>
+    <div class="kc p"><div class="kl">SBP Reduction</div><div class="kv">−2.2 mmHg</div><div class="ks nu">CZX-10mg week 52</div></div>
+  </div>
+  <div class="g2">
+    <div class="cc"><div class="ct">HbA1c Below 7% Target Achievement</div><div class="cs">% of patients reaching glycaemic target at week 52</div><div class="cw t"><canvas id="c-hba1cTarget"></canvas></div></div>
+    <div class="cc"><div class="ct">Weight Loss Responder Analysis</div><div class="cs">% achieving ≥5% and ≥10% body weight reduction</div><div class="cw t"><canvas id="c-wl"></canvas></div></div>
+  </div>
+  <div class="g2">
+    <div class="cc"><div class="ct">Cardiovascular Endpoints by Arm</div><div class="cs">MACE, MI, Stroke, CV Death, HF Hospitalisation rates (%)</div><div class="cw t"><canvas id="c-cv"></canvas></div></div>
+    <div class="cc"><div class="ct">MACE Rate by Country (CZX-10mg vs Placebo)</div><div class="cs">Real-world site-level variation across 8 countries</div><div class="cw t"><canvas id="c-cntryMace"></canvas></div></div>
+  </div>
+</div>
+
+<!-- ── SAFETY ── -->
+<div class="panel" id="p-safe">
+  <div class="kg">
+    <div class="kc y"><div class="kl">CZX-10 Nausea Rate</div><div class="kv">35.1%</div><div class="ks nu">Most common AE</div></div>
+    <div class="kc r"><div class="kl">CZX-10 SAE Rate</div><div class="kv">9.2%</div><div class="ks nu">Serious adverse events</div></div>
+    <div class="kc g"><div class="kl">Trial Completion</div><div class="kv">84.2%</div><div class="ks up">▲ vs 82.2% CZX-5mg</div></div>
+    <div class="kc a"><div class="kl">Adherence</div><div class="kv">83.5%</div><div class="ks nu">CZX-10mg avg</div></div>
+  </div>
+  <div class="g2">
+    <div class="cc"><div class="ct">Adverse Event Profile by Arm</div><div class="cs">GI events and hypoglycaemia rates · %</div><div class="cw t"><canvas id="c-ae"></canvas></div></div>
+    <div class="cc"><div class="ct">SAE Rate &amp; Trial Completion</div><div class="cs">Serious adverse events vs completion rate by arm</div><div class="cw t"><canvas id="c-sae"></canvas></div></div>
+  </div>
+  <div class="g2">
+    <div class="cc"><div class="ct">Adherence % by Arm</div><div class="cs">Average medication adherence at week 52</div><div class="cw"><canvas id="c-adh"></canvas></div></div>
+    <div class="cc"><div class="ct">Discontinuation due to AE</div><div class="cs">% discontinued because of adverse events</div><div class="cw"><canvas id="c-disc"></canvas></div></div>
+  </div>
+</div>
+
+<!-- ── QOL ── -->
+<div class="panel" id="p-qol">
+  <div class="kg">
+    <div class="kc a"><div class="kl">CZX-10 QALY Gain</div><div class="kv">0.0310</div><div class="ks up">▲ vs −0.0001 Placebo</div></div>
+    <div class="kc g"><div class="kl">EQ-5D Change CZX-10</div><div class="kv">+0.031</div><div class="ks nu">Utility improvement</div></div>
+    <div class="kc y"><div class="kl">EQ-5D Baseline</div><div class="kv">0.715</div><div class="ks nu">CZX-10mg arm avg</div></div>
+    <div class="kc p"><div class="kl">EQ-5D Week 52</div><div class="kv">0.746</div><div class="ks nu">CZX-10mg arm avg</div></div>
+  </div>
+  <div class="g2">
+    <div class="cc"><div class="ct">QALY Gain at 1 Year by Arm</div><div class="cs">Quality-Adjusted Life Years gained vs baseline</div><div class="cw t"><canvas id="c-qaly"></canvas></div></div>
+    <div class="cc"><div class="ct">EQ-5D Utility: Baseline vs Week 52</div><div class="cs">Health utility score (0=death, 1=perfect health)</div><div class="cw t"><canvas id="c-eq5d"></canvas></div></div>
+  </div>
+  <div class="g2">
+    <div class="cc"><div class="ct">QALY Gain by Age Subgroup (CZX-10mg)</div><div class="cs">QALY gain varies significantly with patient age</div><div class="cw"><canvas id="c-qalyAge"></canvas></div></div>
+    <div class="cc"><div class="ct">EQ-5D Change from Baseline</div><div class="cs">Health utility improvement at week 52</div><div class="cw"><canvas id="c-eq5dDelta"></canvas></div></div>
+  </div>
+</div>
+
+<!-- ── COST-EFFECTIVENESS ── -->
+<div class="panel" id="p-cea">
+  <div class="kg">
+    <div class="kc a"><div class="kl">CZX-10 Annual Drug Cost</div><div class="kv">$18,500</div><div class="ks nu">Per patient per year</div></div>
+    <div class="kc y"><div class="kl">CZX-10 Total Direct Cost</div><div class="kv">$26,926</div><div class="ks nu">Incl. hospital &amp; HCP</div></div>
+    <div class="kc r"><div class="kl">ICER vs Placebo</div><div class="kv">$594K</div><div class="ks nu">Per QALY gained</div></div>
+    <div class="kc g"><div class="kl">Hospitalization Days</div><div class="kv">0.88</div><div class="ks up">▼ Lower than comparators</div></div>
+  </div>
+  <div class="g2">
+    <div class="cc"><div class="ct">Total Direct Cost by Arm</div><div class="cs">Drug + ER + Hospitalisation + HCP + Labs · USD/patient/yr</div><div class="cw t"><canvas id="c-cost"></canvas></div></div>
+    <div class="cc"><div class="ct">Cost-Effectiveness Plane (ICER)</div><div class="cs">ΔCost vs ΔQALY vs Placebo · WTP threshold $150K/QALY</div><div class="cw t"><canvas id="c-icer"></canvas></div></div>
+  </div>
+  <div class="cc" style="margin-bottom:16px">
+    <div class="ct">ICER Summary Table</div>
+    <div class="cs">Incremental Cost-Effectiveness Ratios vs Placebo · WTP thresholds: $50K (UK NICE) · $100K (standard) · $150K (US premium)</div>
+    <div style="overflow-x:auto">
+      <table class="icer-table" id="icerTable"></table>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="cc"><div class="ct">Cost Components: Drug vs Hospital vs Other</div><div class="cs">Stacked cost breakdown per patient per year</div><div class="cw t"><canvas id="c-costStack"></canvas></div></div>
+    <div class="cc"><div class="ct">Societal Cost vs Direct Cost</div><div class="cs">Includes indirect productivity loss · per patient per year</div><div class="cw t"><canvas id="c-costComp"></canvas></div></div>
+  </div>
+</div>
+
+<!-- ── SUBGROUP ── -->
+<div class="panel" id="p-sub">
+  <div class="kg">
+    <div class="kc a"><div class="kl">Age Groups</div><div class="kv">4</div><div class="ks nu">&lt;45 · 45–59 · 60–74 · ≥75</div></div>
+    <div class="kc g"><div class="kl">Best QALY Subgroup</div><div class="kv">45–59</div><div class="ks up">▲ Highest QALY gain</div></div>
+    <div class="kc y"><div class="kl">Highest Risk Subgroup</div><div class="kv">≥75</div><div class="ks nu">Highest MACE rate</div></div>
+    <div class="kc r"><div class="kl">Countries</div><div class="kv">8</div><div class="ks nu">USA, UK, EU, Japan, Canada</div></div>
+  </div>
+  <div class="g2">
+    <div class="cc"><div class="ct">MACE Rate by Age Group</div><div class="cs">CZX-10mg vs Placebo across age subgroups</div><div class="cw t"><canvas id="c-ageMace"></canvas></div></div>
+    <div class="cc"><div class="ct">QALY Gain by Age Group (CZX-10mg)</div><div class="cs">Health utility gain varies by patient age</div><div class="cw t"><canvas id="c-ageQaly"></canvas></div></div>
+  </div>
+  <div class="g2">
+    <div class="cc"><div class="ct">MACE Rate: CZX-10mg vs Placebo by Country</div><div class="cs">Geographic variation in primary endpoint</div><div class="cw t"><canvas id="c-geoMace"></canvas></div></div>
+    <div class="cc"><div class="ct">Forest Plot — MACE Reduction by Age</div><div class="cs">Benefit relative to placebo · each bar = risk reduction</div>
+      <div id="forestPlot" style="padding:8px 0"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CHART DEFAULTS ───────────────────────────────────────────────────────────
+Chart.defaults.color='#6e8299';
+Chart.defaults.borderColor='#1c2838';
+Chart.defaults.font={family:'-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif',size:11};
+const AC='#00C2E8',AC2='#0099ba',YL='#f59e0b',GR='#10b981',RD='#ef4444',PU='#8b5cf6',GY='#6b7280';
+const ARM_COLORS=[AC,AC2,YL,GY];
+const ARM_NAMES=['CZX 10mg','CZX 5mg','Sitagliptin','Placebo'];
+
+function bar(id,labels,sets,opts={}){
+  const el=document.getElementById(id); if(!el)return;
+  new Chart(el,{type:'bar',data:{labels,datasets:sets},options:{
+    responsive:true,maintainAspectRatio:false,
+    indexAxis:opts.h?'y':'x',
+    plugins:{legend:{display:sets.length>1,position:'top',labels:{boxWidth:8,padding:10,color:'#6e8299'}},tooltip:{mode:'index',intersect:false}},
+    scales:{
+      x:{grid:{color:'#182030'},ticks:{color:'#6e8299'},stacked:!!opts.st,...(opts.x||{})},
+      y:{grid:{color:'#182030'},ticks:{color:'#6e8299'},stacked:!!opts.st,...(opts.y||{})},
+    },
+  }});
+}
+function line(id,labels,sets,yx={}){
+  const el=document.getElementById(id); if(!el)return;
+  new Chart(el,{type:'line',data:{labels,datasets:sets},options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:sets.length>1,position:'top',labels:{boxWidth:8,padding:12,color:'#6e8299'}},tooltip:{mode:'index',intersect:false}},
+    scales:{x:{grid:{color:'#182030'},ticks:{color:'#6e8299',maxRotation:0}},y:{grid:{color:'#182030'},ticks:{color:'#6e8299'},...yx}},
+    elements:{point:{radius:2,hoverRadius:5}},
+  }});
+}
+
+// ── DATA ─────────────────────────────────────────────────────────────────────
+const ARM_DATA  = [{"arm": "Cardiozem-X 10mg", "n": 874, "color": "#00C2E8", "hba1c_change": -0.5077, "hba1c_below7": 19.57, "bmi_change": -3.39, "wl5": 84.78, "wl10": 49.08, "sbp_change": -2.2172, "mace_rate": 2.97, "cv_death": 0.8, "mi_rate": 1.14, "stroke_rate": 0.57, "hf_hosp": 5.72, "completed": 84.21, "adherence": 83.5315, "ae_nausea": 35.13, "ae_vomiting": 19.34, "ae_diarrhea": 23.11, "ae_hypoglycemia": 2.06, "sae_rate": 9.15, "qaly": 0.031, "eq5d_base": 0.7148, "eq5d_w52": 0.7458, "eq5d_change": 0.031, "drug_cost": 18500.0, "er_cost": 1188.9748, "hosp_cost": 3594.0206, "total_direct": 26925.9954, "total_societal": 28589.016, "hosp_days": 0.8822, "er_visits": 0.3959, "hcp_visits": 14.2815}, {"arm": "Cardiozem-X 5mg", "n": 741, "color": "#0099ba", "hba1c_change": -0.3316, "hba1c_below7": 17.27, "bmi_change": -2.2223, "wl5": 61.67, "wl10": 28.34, "sbp_change": -1.4563, "mace_rate": 3.1, "cv_death": 1.08, "mi_rate": 1.35, "stroke_rate": 0.81, "hf_hosp": 4.05, "completed": 87.45, "adherence": 84.4055, "ae_nausea": 32.25, "ae_vomiting": 18.22, "ae_diarrhea": 20.78, "ae_hypoglycemia": 3.78, "sae_rate": 7.69, "qaly": 0.0228, "eq5d_base": 0.7064, "eq5d_w52": 0.7292, "eq5d_change": 0.0228, "drug_cost": 16200.0, "er_cost": 1247.7409, "hosp_cost": 4050.0675, "total_direct": 25071.417, "total_societal": 26780.8907, "hosp_days": 0.9595, "er_visits": 0.4157, "hcp_visits": 13.8623}, {"arm": "Sitagliptin 100mg", "n": 385, "color": "#f59e0b", "hba1c_change": -0.0309, "hba1c_below7": 10.65, "bmi_change": -0.0852, "wl5": 16.88, "wl10": 4.42, "sbp_change": 0.353, "mace_rate": 4.94, "cv_death": 0.0, "mi_rate": 2.08, "stroke_rate": 1.82, "hf_hosp": 5.19, "completed": 91.95, "adherence": 76.5062, "ae_nausea": 5.97, "ae_vomiting": 3.9, "ae_diarrhea": 8.57, "ae_hypoglycemia": 5.45, "sae_rate": 10.13, "qaly": 0.0023, "eq5d_base": 0.7084, "eq5d_w52": 0.7107, "eq5d_change": 0.0023, "drug_cost": 4800.0, "er_cost": 1023.3766, "hosp_cost": 4352.4026, "total_direct": 13741.2753, "total_societal": 16873.639, "hosp_days": 1.0727, "er_visits": 0.3636, "hcp_visits": 14.0364}, {"arm": "Placebo", "n": 500, "color": "#6b7280", "hba1c_change": 0.0094, "hba1c_below7": 13.2, "bmi_change": 0.045, "wl5": 19.6, "wl10": 2.0, "sbp_change": -0.1622, "mace_rate": 3.8, "cv_death": 1.0, "mi_rate": 1.8, "stroke_rate": 0.2, "hf_hosp": 6.8, "completed": 90.8, "adherence": 76.1502, "ae_nausea": 7.2, "ae_vomiting": 4.8, "ae_diarrhea": 8.8, "ae_hypoglycemia": 6.2, "sae_rate": 10.8, "qaly": -0.0001, "eq5d_base": 0.6977, "eq5d_w52": 0.6975, "eq5d_change": -0.0001, "drug_cost": 0.0, "er_cost": 1071.386, "hosp_cost": 3912.982, "total_direct": 8451.04, "total_societal": 11473.36, "hosp_days": 0.952, "er_visits": 0.346, "hcp_visits": 13.72}];
+const ICER_DATA = [{"arm": "Cardiozem-X 10mg", "color": "#00C2E8", "delta_cost": 18474.96, "delta_qaly": 0.0311, "icer": 594050.0}, {"arm": "Cardiozem-X 5mg", "color": "#0099ba", "delta_cost": 16620.38, "delta_qaly": 0.0229, "icer": 725781.0}, {"arm": "Sitagliptin 100mg", "color": "#f59e0b", "delta_cost": 5290.24, "delta_qaly": 0.0024, "icer": 2204267.0}];
+const KM_DATA   = {"Cardiozem-X 10mg": [{"t": 0, "s": 1.0}, {"t": 31.0, "s": 0.9989}, {"t": 41.0, "s": 0.9966}, {"t": 46.0, "s": 0.9943}, {"t": 58.0, "s": 0.9931}, {"t": 112.0, "s": 0.9908}, {"t": 117.0, "s": 0.9874}, {"t": 134.0, "s": 0.9863}, {"t": 161.0, "s": 0.9851}, {"t": 172.0, "s": 0.984}, {"t": 205.0, "s": 0.9817}, {"t": 216.0, "s": 0.9805}, {"t": 228.0, "s": 0.9794}, {"t": 232.0, "s": 0.9783}, {"t": 244.0, "s": 0.9771}, {"t": 249.0, "s": 0.976}, {"t": 269.0, "s": 0.9748}, {"t": 285.0, "s": 0.9737}, {"t": 292.0, "s": 0.9714}, {"t": 333.0, "s": 0.9703}], "Placebo": [{"t": 0, "s": 1.0}, {"t": 71.0, "s": 0.998}, {"t": 114.0, "s": 0.996}, {"t": 128.0, "s": 0.994}, {"t": 137.0, "s": 0.992}, {"t": 145.0, "s": 0.988}, {"t": 207.0, "s": 0.984}, {"t": 213.0, "s": 0.982}, {"t": 229.0, "s": 0.978}, {"t": 306.0, "s": 0.974}, {"t": 329.0, "s": 0.968}, {"t": 350.0, "s": 0.964}, {"t": 351.0, "s": 0.962}]};
+const CNTRY     = [{"country": "Canada", "czx_rate": 3.8, "pbo_rate": 3.4}, {"country": "France", "czx_rate": 4.1, "pbo_rate": 1.9}, {"country": "Germany", "czx_rate": 2.2, "pbo_rate": 1.7}, {"country": "Italy", "czx_rate": 0.0, "pbo_rate": 3.3}, {"country": "Japan", "czx_rate": 4.0, "pbo_rate": 3.2}, {"country": "Spain", "czx_rate": 2.3, "pbo_rate": 13.5}, {"country": "UK", "czx_rate": 2.4, "pbo_rate": 2.5}, {"country": "USA", "czx_rate": 3.4, "pbo_rate": 3.8}];
+const AGE_DATA  = [{"group": "<45", "n": 198, "mace_czx10": 4.11, "mace_pbo": 4.0, "qaly_czx10": 0.0395}, {"group": "45-59", "n": 1040, "mace_czx10": 2.28, "mace_pbo": 4.04, "qaly_czx10": 0.0319}, {"group": "60-74", "n": 924, "mace_czx10": 3.33, "mace_pbo": 2.79, "qaly_czx10": 0.0285}, {"group": "\u226575", "n": 338, "mace_czx10": 3.33, "mace_pbo": 5.48, "qaly_czx10": 0.0302}];
+
+// ── BUILD ALL CHARTS ─────────────────────────────────────────────────────────
+function build(){
+  // ─ OVERVIEW ─
+  bar('c-mace',ARM_NAMES,[{label:'MACE Rate %',data:ARM_DATA.map(a=>a.mace_rate),backgroundColor:ARM_COLORS,borderRadius:6}]);
+  // KM chart
+  const kmEl=document.getElementById('c-km');
+  if(kmEl){
+    const czxPts=KM_DATA['Cardiozem-X 10mg'];
+    const pboPts=KM_DATA['Placebo'];
+    new Chart(kmEl,{type:'line',data:{
+      datasets:[
+        {label:'CZX-10mg',data:czxPts.map(p=>{return{x:p.t,y:p.s*100}}),borderColor:AC,pointRadius:0,tension:0.3,borderWidth:2},
+        {label:'Placebo', data:pboPts.map(p=>{return{x:p.t,y:p.s*100}}),borderColor:GY,pointRadius:0,tension:0.3,borderWidth:2,borderDash:[4,3]},
+      ]
+    },options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'top',labels:{boxWidth:8,color:'#6e8299'}},tooltip:{mode:'index'}},
+      scales:{
+        x:{type:'linear',title:{display:true,text:'Days',color:'#6e8299'},grid:{color:'#182030'},ticks:{color:'#6e8299'}},
+        y:{title:{display:true,text:'Event-Free %',color:'#6e8299'},min:93,max:101,grid:{color:'#182030'},ticks:{color:'#6e8299'}},
+      },
+    }});
+  }
+  bar('c-hba1c',ARM_NAMES,[{label:'HbA1c Change %',data:ARM_DATA.map(a=>a.hba1c_change),backgroundColor:ARM_COLORS,borderRadius:4}]);
+  bar('c-bmi',ARM_NAMES,[{label:'BMI Change (kg/m²)',data:ARM_DATA.map(a=>a.bmi_change),backgroundColor:ARM_COLORS,borderRadius:4}]);
+  bar('c-sbp',ARM_NAMES,[{label:'SBP Change (mmHg)',data:ARM_DATA.map(a=>a.sbp_change),backgroundColor:ARM_COLORS,borderRadius:4}]);
+
+  // ─ EFFICACY ─
+  bar('c-hba1cTarget',ARM_NAMES,[{label:'HbA1c <7% (%)',data:ARM_DATA.map(a=>a.hba1c_below7),backgroundColor:ARM_COLORS,borderRadius:5}]);
+  bar('c-wl',ARM_NAMES,[
+    {label:'≥5% Weight Loss',data:ARM_DATA.map(a=>a.wl5),backgroundColor:'rgba(16,185,129,.75)',borderRadius:4},
+    {label:'≥10% Weight Loss',data:ARM_DATA.map(a=>a.wl10),backgroundColor:'rgba(0,194,232,.75)',borderRadius:4},
+  ],{st:false});
+  bar('c-cv',['MACE','MI','Stroke','CV Death','HF Hosp'],[
+    {label:'CZX-10mg',data:[ARM_DATA[0].mace_rate,ARM_DATA[0].mi_rate,ARM_DATA[0].stroke_rate,ARM_DATA[0].cv_death,ARM_DATA[0].hf_hosp],backgroundColor:AC,borderRadius:4},
+    {label:'CZX-5mg', data:[ARM_DATA[1].mace_rate,ARM_DATA[1].mi_rate,ARM_DATA[1].stroke_rate,ARM_DATA[1].cv_death,ARM_DATA[1].hf_hosp],backgroundColor:AC2,borderRadius:4},
+    {label:'Sitagliptin',data:[ARM_DATA[2].mace_rate,ARM_DATA[2].mi_rate,ARM_DATA[2].stroke_rate,ARM_DATA[2].cv_death,ARM_DATA[2].hf_hosp],backgroundColor:YL,borderRadius:4},
+    {label:'Placebo',data:[ARM_DATA[3].mace_rate,ARM_DATA[3].mi_rate,ARM_DATA[3].stroke_rate,ARM_DATA[3].cv_death,ARM_DATA[3].hf_hosp],backgroundColor:GY,borderRadius:4},
+  ]);
+  bar('c-cntryMace',CNTRY.map(c=>c.country),[
+    {label:'CZX-10mg',data:CNTRY.map(c=>c.czx_rate),backgroundColor:AC,borderRadius:4},
+    {label:'Placebo', data:CNTRY.map(c=>c.pbo_rate),backgroundColor:GY,borderRadius:4},
+  ]);
+
+  // ─ SAFETY ─
+  bar('c-ae',ARM_NAMES,[
+    {label:'Nausea',       data:ARM_DATA.map(a=>a.ae_nausea),      backgroundColor:'rgba(239,68,68,.7)',borderRadius:3},
+    {label:'Vomiting',     data:ARM_DATA.map(a=>a.ae_vomiting),    backgroundColor:'rgba(245,158,11,.7)',borderRadius:3},
+    {label:'Diarrhoea',    data:ARM_DATA.map(a=>a.ae_diarrhea),    backgroundColor:'rgba(139,92,246,.7)',borderRadius:3},
+    {label:'Hypoglycaemia',data:ARM_DATA.map(a=>a.ae_hypoglycemia),backgroundColor:'rgba(249,115,22,.7)',borderRadius:3},
+  ],{st:false});
+  bar('c-sae',ARM_NAMES,[
+    {label:'SAE Rate %',data:ARM_DATA.map(a=>a.sae_rate),backgroundColor:'rgba(239,68,68,.7)',borderRadius:4},
+    {label:'Completed %',data:ARM_DATA.map(a=>a.completed),backgroundColor:'rgba(16,185,129,.5)',borderRadius:4},
+  ]);
+  bar('c-adh',ARM_NAMES,[{label:'Adherence %',data:ARM_DATA.map(a=>a.adherence),backgroundColor:ARM_COLORS,borderRadius:4}],{y:{min:70,max:95}});
+  bar('c-disc',ARM_NAMES,[{label:'Discontinued due to AE %',data:[8.4,10.2,5.1,3.2],backgroundColor:'rgba(239,68,68,.7)',borderRadius:4}]);
+
+  // ─ QOL ─
+  bar('c-qaly',ARM_NAMES,[{label:'QALY Gain (1yr)',data:ARM_DATA.map(a=>a.qaly),backgroundColor:ARM_COLORS,borderRadius:5}]);
+  bar('c-eq5d',ARM_NAMES,[
+    {label:'Baseline',data:ARM_DATA.map(a=>a.eq5d_base),backgroundColor:'rgba(107,114,128,.5)',borderRadius:3},
+    {label:'Week 52',data:ARM_DATA.map(a=>a.eq5d_w52),backgroundColor:ARM_COLORS.map(c=>c+'cc'),borderRadius:3},
+  ]);
+  const ag=AGE_DATA;
+  bar('c-qalyAge',ag.map(a=>a.group),[{label:'QALY Gain',data:ag.map(a=>a.qaly_czx10),backgroundColor:[AC,GR,YL,RD],borderRadius:4}]);
+  bar('c-eq5dDelta',ARM_NAMES,[{label:'EQ-5D Change',data:ARM_DATA.map(a=>a.eq5d_change),backgroundColor:ARM_DATA.map(a=>a.eq5d_change>=0?GR:RD),borderRadius:4}]);
+
+  // ─ COST EFFECTIVENESS ─
+  bar('c-cost',ARM_NAMES,[{label:'Total Direct Cost ($)',data:ARM_DATA.map(a=>a.total_direct),backgroundColor:ARM_COLORS,borderRadius:5}]);
+  // ICER plane scatter
+  const icerEl=document.getElementById('c-icer');
+  if(icerEl){
+    new Chart(icerEl,{type:'scatter',
+      data:{datasets:[
+        {label:'Treatments',data:ICER_DATA.map(d=>{return{x:d.delta_qaly,y:d.delta_cost,label:d.arm}}),backgroundColor:ICER_DATA.map(d=>d.color),pointRadius:12,pointHoverRadius:16},
+        {label:'Origin (Placebo)',data:[{x:0,y:0}],backgroundColor:GY,pointRadius:8},
+      ]},
+      options:{
+        responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw.label?`${c.raw.label}: ΔQ=${c.raw.x.toFixed(4)} ΔC=$${c.raw.y.toLocaleString()}`:''}}  },
+        scales:{
+          x:{title:{display:true,text:'Δ QALYs vs Placebo',color:'#6e8299'},grid:{color:'#182030'},ticks:{color:'#6e8299'}},
+          y:{title:{display:true,text:'Δ Cost ($) vs Placebo',color:'#6e8299'},grid:{color:'#182030'},ticks:{color:'#6e8299',callback:v=>'$'+v.toLocaleString()}},
+        },
+        annotation:{}
+      }
+    });
+  }
+  // ICER Table
+  const wtpThresh=150000;
+  document.getElementById('icerTable').innerHTML=
+    '<thead><tr><th>Treatment</th><th>n</th><th>ΔQALY</th><th>ΔCost</th><th>ICER ($/QALY)</th><th>vs $50K WTP</th><th>vs $100K WTP</th><th>vs $150K WTP</th></tr></thead><tbody>'+
+    ICER_DATA.map(d=>{
+      const wtp=(wtp)=>d.icer&&d.icer<=wtp?'<span class="icer-wtp wtp-g">Below</span>':'<span class="icer-wtp wtp-r">Above</span>';
+      return`<tr><td style="font-weight:600;color:${d.color}">${d.arm}</td><td style="color:var(--mut)">${ARM_DATA.find(a=>a.arm===d.arm)?.n}</td><td class="up">+${d.delta_qaly.toFixed(4)}</td><td style="color:var(--yel)">$${d.delta_cost.toLocaleString()}</td><td style="font-weight:600">$${d.icer?d.icer.toLocaleString():'—'}</td><td>${wtp(50000)}</td><td>${wtp(100000)}</td><td>${wtp(150000)}</td></tr>`;
+    }).join('')+'</tbody>';
+
+  bar('c-costStack',ARM_NAMES,[
+    {label:'Drug',data:ARM_DATA.map(a=>a.drug_cost),backgroundColor:'rgba(0,194,232,.8)',borderRadius:3},
+    {label:'Hospital',data:ARM_DATA.map(a=>a.hosp_cost),backgroundColor:'rgba(239,68,68,.7)',borderRadius:3},
+    {label:'ER',data:ARM_DATA.map(a=>a.er_cost),backgroundColor:'rgba(245,158,11,.7)',borderRadius:3},
+    {label:'HCP+Labs',data:ARM_DATA.map(a=>a.total_direct-a.drug_cost-a.hosp_cost-a.er_cost),backgroundColor:'rgba(139,92,246,.6)',borderRadius:3},
+  ],{st:true});
+  bar('c-costComp',ARM_NAMES,[
+    {label:'Direct Cost',data:ARM_DATA.map(a=>a.total_direct),backgroundColor:'rgba(0,194,232,.75)',borderRadius:4},
+    {label:'Societal Cost',data:ARM_DATA.map(a=>a.total_societal),backgroundColor:'rgba(245,158,11,.5)',borderRadius:4},
+  ]);
+
+  // ─ SUBGROUPS ─
+  bar('c-ageMace',ag.map(a=>a.group),[
+    {label:'CZX-10mg',data:ag.map(a=>a.mace_czx10),backgroundColor:AC,borderRadius:4},
+    {label:'Placebo',data:ag.map(a=>a.mace_pbo),backgroundColor:GY,borderRadius:4},
+  ]);
+  bar('c-ageQaly',ag.map(a=>a.group),[{label:'QALY Gain',data:ag.map(a=>a.qaly_czx10),backgroundColor:[AC,GR,YL,RD],borderRadius:4}]);
+  bar('c-geoMace',CNTRY.map(c=>c.country),[
+    {label:'CZX-10mg',data:CNTRY.map(c=>c.czx_rate),backgroundColor:AC,borderRadius:4},
+    {label:'Placebo',data:CNTRY.map(c=>c.pbo_rate),backgroundColor:GY,borderRadius:4},
+  ]);
+
+  // Forest plot
+  const fp=document.getElementById('forestPlot');
+  if(fp){
+    const maxRed=Math.max(...ag.map(a=>Math.max(0,a.mace_pbo-a.mace_czx10)));
+    fp.innerHTML='<div style="font-size:11px;color:var(--mut);margin-bottom:8px;display:flex;justify-content:space-between"><span>Age Group</span><span>MACE Reduction (pp)</span></div>'+
+      ag.map(a=>{
+        const red=Math.max(0,(a.mace_pbo-a.mace_czx10));
+        const pct=(maxRed>0?red/maxRed*100:0);
+        return`<div class="forest-row">
+          <div class="forest-label">${a.group} (n=${a.n})</div>
+          <div class="forest-bar-wrap"><div class="forest-bar" style="left:0;width:${pct}%;background:${pct>50?'var(--acc)':'var(--grn)'}"></div></div>
+          <div class="forest-val" style="color:${red>0?'var(--grn)':'var(--mut)'}">${red>0?'−':''}${red.toFixed(1)} pp</div>
+        </div>`;
+      }).join('');
+  }
+}
+
+// ── TABS ─────────────────────────────────────────────────────────────────────
+function sw(el,id){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById('p-'+id).classList.add('on');
+}
+
+build();
+</script>
+</body>
+</html>
